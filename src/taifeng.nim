@@ -21,19 +21,14 @@ proc evaluate(board: Board): int =
       
   if board.turn == White: result else: -result
 
-proc minimax(board: var Board, depth: int, side: Color): float =
+proc negamax(board: var Board, depth: int): float =
   if depth == 0 or board.isGameOver:
     return float(evaluate(board))
 
-  if side == White:
-    result = NegInf
-    for move in board.legalMoves:
-      board.push(move)
-      result = max(result, minimax(board, depth - 1, Black))
-      discard board.pop()
-  elif side == Black:
-    result = Inf
-    for move in board.legalMoves:
-      board.push(move)
-      result = min(result, minimax(board, depth - 1, White))
-      discard board.pop()
+  result = NegInf
+  for move in board.legalMoves:
+    board.push(move)
+    let score = -negamax(board, depth - 1)
+    discard board.pop()
+    if score > result:
+      result = score
