@@ -1,3 +1,4 @@
+import std/options
 import nimblechess
 
 import pst
@@ -32,3 +33,15 @@ proc negamax(board: var Board, depth: int): float =
     discard board.pop()
     if score > result:
       result = score
+
+proc searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: float] =
+  var work = board # Copy so the function can take const board
+
+  result.score = NegInf
+  for move in work.legalMoves:
+    work.push(move)
+    let score = -negamax(work, depth - 1)
+    discard work.pop()
+    if score > result.score:
+      result.score = score
+      result.move = some(move)
