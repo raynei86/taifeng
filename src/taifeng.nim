@@ -12,7 +12,7 @@ const PieceValues = [
   King: 72742
 ]
 
-proc evaluate(board: Board): int =
+func evaluate(board: Board): int =
   for color in Color:
     let sign = if color == White: 1 else: -1
     for (square, piece) in board.pieceMap(board.occupiedCo[color]):
@@ -22,7 +22,7 @@ proc evaluate(board: Board): int =
       
   if board.turn == White: result else: -result
 
-proc negamax(board: var Board, depth: int): float =
+func negamax(board: var Board, depth: int): float =
   if depth == 0 or board.isGameOver:
     return float(evaluate(board))
 
@@ -34,7 +34,7 @@ proc negamax(board: var Board, depth: int): float =
     if score > result:
       result = score
 
-proc searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: float] =
+func searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: float] =
   var work = board # Copy so the function can take const board
 
   result.score = NegInf
