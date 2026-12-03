@@ -1,5 +1,6 @@
 import std/options
 import nimblechess
+from nimblechess/engine/uci import nextToken
 
 import pst
 
@@ -45,3 +46,30 @@ func searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: floa
     if score > result.score:
       result.score = score
       result.move = some(move)
+
+proc main() =
+  var board = initBoard()
+  var line: string
+
+  while stdin.readLine(line):
+    let (command, args) = nextToken(line)
+    case command
+    of "uci":
+      stdout.writeLine("id name taifeng")
+      stdout.writeLine("id author Raynei")
+      stdout.writeLine("uciok")
+    of "isready":
+      stdout.writeLine("readyok")
+    of "go":
+      let res = searchRoot(board, 3)
+      if res.move.isSome:
+        stdout.writeLine("bestmove " & uci(res.move.get()))
+      else:
+        stdout.writeLine("bestmove 0000")
+    of "quit":
+      break;
+    else:
+      discard
+
+when isMainModule:
+  main()
