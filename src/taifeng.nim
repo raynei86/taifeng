@@ -96,6 +96,10 @@ func setPosition(board: var Board, args: string) =
   if movesKeyword == "moves":
     applyMoves(board, afterMoves)
 
+proc send(message: string) =
+  stdout.writeLine(message)
+  stdout.flushFile()
+
 proc main() =
   var board = initBoard()
   var line: string
@@ -104,19 +108,19 @@ proc main() =
     let (command, args) = nextToken(line)
     case command
     of "uci":
-      stdout.writeLine("id name taifeng")
-      stdout.writeLine("id author Raynei")
-      stdout.writeLine("uciok")
+      send("id name taifeng")
+      send("id author Raynei")
+      send("uciok")
     of "isready":
-      stdout.writeLine("readyok")
+      send("readyok")
     of "position":
       setPosition(board, args)
     of "go":
       let res = searchRoot(board, 3)
       if res.move.isSome:
-        stdout.writeLine("bestmove " & uci(res.move.get()))
+        send("bestmove " & uci(res.move.get()))
       else:
-        stdout.writeLine("bestmove 0000")
+        send("bestmove 0000")
     of "quit":
       break;
     else:
