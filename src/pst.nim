@@ -69,7 +69,8 @@ const KingPST* = [
 ]
 
 const AllPST* = [
-  Pawn: PawnPST,
+  PieceType.Pawn: PawnPST, # It warns about unused module if I don't
+                           # qualify the namespace. No idea why.
   Knight: KnightPST,
   Bishop: BishopPST,
   Rook: RookPST,
