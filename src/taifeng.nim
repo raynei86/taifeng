@@ -1,4 +1,4 @@
-import std/options
+import std/[options, strutils]
 import nimblechess
 from nimblechess/engine/uci import nextToken
 
@@ -23,29 +23,78 @@ func evaluate(board: Board): int =
       
   if board.turn == White: result else: -result
 
-func negamax(board: var Board, depth: int): float =
+func negamax(board: var Board, depth: int, alpha = NegInf, beta = Inf): float =
   if depth == 0 or board.isGameOver:
     return float(evaluate(board))
 
+  var alpha = alpha
   result = NegInf
+
   for move in board.legalMoves:
     board.push(move)
-    let score = -negamax(board, depth - 1)
+    let score = -negamax(board, depth - 1, -beta, -alpha)
     discard board.pop()
+
     if score > result:
       result = score
+    if score > alpha:
+      alpha = score
+    if alpha >= beta:
+      break
 
 func searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: float] =
   var work = board # Copy so the function can take const board
+  var alpha = NegInf
+  result.score = NegInf
 
   result.score = NegInf
   for move in work.legalMoves:
     work.push(move)
-    let score = -negamax(work, depth - 1)
+    let score = -negamax(work, depth - 1, NegInf, -alpha)
     discard work.pop()
+
     if score > result.score:
       result.score = score
       result.move = some(move)
+    if score > alpha:
+      alpha = score
+
+func applyMoves(board: var Board, moves: string) =
+  var rest = moves
+  while rest.len > 0:
+    let (token, after) = nextToken(rest)
+    rest = after
+    if token.len == 0:
+      break
+    let pushed = board.pushUci(token)
+    if pushed.isErr:
+      break
+
+func setPosition(board: var Board, args: string) =
+  ## Handles `position startpos [moves ...]` and `position fen ... [moves ...]`.
+  var rest = args
+  let (kind, afterKind) = nextToken(rest)
+  rest = afterKind
+
+  if kind == "startpos":
+    board = initBoard()
+  elif kind == "fen":
+    var fenParts: seq[string]
+    for _ in 0 ..< 6:
+      let (token, after) = nextToken(rest)
+      if token.len == 0: break
+      fenParts.add(token)
+      rest = after
+    let parsed = Board.fromFen(fenParts.join(" "))
+    if parsed.isErr:
+      return
+    board = parsed.get
+  else:
+    return
+
+  let (movesKeyword, afterMoves) = nextToken(rest)
+  if movesKeyword == "moves":
+    applyMoves(board, afterMoves)
 
 proc main() =
   var board = initBoard()
@@ -60,6 +109,8 @@ proc main() =
       stdout.writeLine("uciok")
     of "isready":
       stdout.writeLine("readyok")
+    of "position":
+      setPosition(board, args)
     of "go":
       let res = searchRoot(board, 3)
       if res.move.isSome:
