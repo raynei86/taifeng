@@ -118,11 +118,11 @@ proc main() =
     of "go":
       let res = searchRoot(board, 3)
       if res.move.isSome:
-        send("bestmove " & uci(res.move.get()))
+        send("bestmove " & res.move.get.uci)
       else:
         send("bestmove 0000")
     of "quit":
-      break;
+      break
     else:
       discard
 
