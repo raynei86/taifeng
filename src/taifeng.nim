@@ -18,11 +18,7 @@ func evaluate(board: Board): int =
     let sign = if color == White: 1 else: -1
     for (square, piece) in board.pieceMap(board.occupiedCo[color]):
       let index = if color == White:
-                    square.squareFlipVertical.ord # PSTs are written
-                                                  # with index 0 = a8,
-                                                  # but nimblechess
-                                                  # squares are stored
-                                                  # as 0 = a1
+                    square.squareFlipVertical.ord
                   else: square.ord
 
       result += sign * (PieceValues[piece.pieceType] +
