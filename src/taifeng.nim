@@ -30,8 +30,12 @@ func evaluate(board: Board): int =
 
   if board.turn == White: result else: -result
 
-func negamax(board: var Board, depth: int, alpha = NegInf, beta = Inf): float =
-  if depth == 0 or board.isGameOver:
+func negamax(board: var Board, depth: int, ply: int, alpha = NegInf, beta = Inf): float =
+  if board.isCheckmate:
+    return float(-1_000_000 + ply)
+  if board.isStalemate or board.isInsufficientMaterial:
+    return 0.0
+  if depth == 0:
     return float(evaluate(board))
 
   var alpha = alpha
@@ -39,7 +43,7 @@ func negamax(board: var Board, depth: int, alpha = NegInf, beta = Inf): float =
 
   for move in board.legalMoves:
     board.push(move)
-    let score = -negamax(board, depth - 1, -beta, -alpha)
+    let score = -negamax(board, depth - 1, ply + 1, -beta, -alpha)
     discard board.pop()
 
     if score > result:
@@ -57,7 +61,7 @@ func searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: floa
   result.score = NegInf
   for move in work.legalMoves:
     work.push(move)
-    let score = -negamax(work, depth - 1, NegInf, -alpha)
+    let score = -negamax(work, depth - 1, 1, NegInf, -alpha)
     discard work.pop()
 
     if score > result.score:
