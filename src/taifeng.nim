@@ -13,6 +13,37 @@ const PieceValues = [
   King: 72742
 ]
 
+const OrderValues = [
+  Pawn: 100,
+  Knight: 350,
+  Bishop: 400,
+  Rook: 500,
+  Queen: 900,
+  King: 0
+]
+
+func scoreMove(board: Board, move: Move): int =
+  if board.isCapture(move):
+    let victim = if board.isEnpassant(move): Pawn
+                 else:
+                   let v = board.pieceTypeAt(move.toSquare)
+                   if v.isSome: v.get else: Pawn
+    let a = board.pieceTypeAt(move.fromSquare)
+    let attacker = if a.isSome: a.get else: PieceType.Pawn
+    result = OrderValues[victim] * 10 - OrderValues[attacker]
+
+  if move.promotion.isSome:
+    result += 5000 + OrderValues[move.promotion.get] # We like promotions
+
+func orderedMoves(board: Board): seq[Move] =
+  var scores: seq[int] = @[]
+  result = newSeqOfCap[Move](64)
+  for move in board.legalMoves:
+    let s = scoreMove(board, move)
+    var i = result.len
+    while i > 0 and scores[i - 1] < s: dec i
+    result.insert(move, i); scores.insert(s, i)
+
 func evaluate(board: Board): int =
   for color in Color:
     let sign = if color == White: 1 else: -1
@@ -37,7 +68,7 @@ func negamax(board: var Board, depth: int, ply: int, alpha = NegInf, beta = Inf)
   var alpha = alpha
   result = NegInf
 
-  for move in board.legalMoves:
+  for move in board.orderedMoves():
     board.push(move)
     let score = -negamax(board, depth - 1, ply + 1, -beta, -alpha)
     discard board.pop()
@@ -55,7 +86,7 @@ func searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: floa
   result.score = NegInf
 
   result.score = NegInf
-  for move in work.legalMoves:
+  for move in work.orderedMoves():
     work.push(move)
     let score = -negamax(work, depth - 1, 1, NegInf, -alpha)
     discard work.pop()
