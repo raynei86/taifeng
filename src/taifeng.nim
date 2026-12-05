@@ -1,6 +1,6 @@
 import std/[options, strutils]
 import nimblechess
-from nimblechess/engine/uci import nextToken
+import nimblechess/engine/uci
 
 import pst
 
@@ -97,43 +97,6 @@ func searchRoot(board: Board, depth: int): tuple[move: Option[Move], score: floa
     if score > alpha:
       alpha = score
 
-func applyMoves(board: var Board, moves: string) =
-  var rest = moves
-  while rest.len > 0:
-    let (token, after) = nextToken(rest)
-    rest = after
-    if token.len == 0:
-      break
-    let pushed = board.pushUci(token)
-    if pushed.isErr:
-      break
-
-func setPosition(board: var Board, args: string) =
-  ## Handles `position startpos [moves ...]` and `position fen ... [moves ...]`.
-  var rest = args
-  let (kind, afterKind) = nextToken(rest)
-  rest = afterKind
-
-  if kind == "startpos":
-    board = initBoard()
-  elif kind == "fen":
-    var fenParts: seq[string]
-    for _ in 0 ..< 6:
-      let (token, after) = nextToken(rest)
-      if token.len == 0: break
-      fenParts.add(token)
-      rest = after
-    let parsed = Board.fromFen(fenParts.join(" "))
-    if parsed.isErr:
-      return
-    board = parsed.get
-  else:
-    return
-
-  let (movesKeyword, afterMoves) = nextToken(rest)
-  if movesKeyword == "moves":
-    applyMoves(board, afterMoves)
-
 proc send(message: string) =
   stdout.writeLine(message)
   stdout.flushFile()
@@ -152,9 +115,13 @@ proc main() =
     of "isready":
       send("readyok")
     of "position":
-      setPosition(board, args)
+      let parsed = parsePosition(args)
+      if parsed.isErr:
+        stderr.writeLine("invalid position: " & parsed.error)
+      else:
+        board = parsed.get
     of "go":
-      let res = searchRoot(board, 3)
+      let res = searchRoot(board, 5)
       if res.move.isSome:
         send("bestmove " & res.move.get.uci)
       else:
