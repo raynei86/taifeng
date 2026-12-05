@@ -17,10 +17,17 @@ func evaluate(board: Board): int =
   for color in Color:
     let sign = if color == White: 1 else: -1
     for (square, piece) in board.pieceMap(board.occupiedCo[color]):
-      let index = if color == White: square.ord else: 63 - square.ord # Need to flip board for black
+      let index = if color == White:
+                    square.squareFlipVertical.ord # PSTs are written
+                                                  # with index 0 = a8,
+                                                  # but nimblechess
+                                                  # squares are stored
+                                                  # as 0 = a1
+                  else: square.ord
+
       result += sign * (PieceValues[piece.pieceType] +
                             AllPST[piece.pieceType][index])
-      
+
   if board.turn == White: result else: -result
 
 func negamax(board: var Board, depth: int, alpha = NegInf, beta = Inf): float =
